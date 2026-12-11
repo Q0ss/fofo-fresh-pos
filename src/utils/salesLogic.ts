@@ -1,121 +1,258 @@
-export type JuiceId = 'banana' | 'orange' | 'strawberry';
+export type ProductCategory = 'juices' | 'desserts';
 
-export interface JuiceProduct {
-  id: JuiceId;
+export type JuiceProductId =
+  | 'pomegranate'
+  | 'orange'
+  | 'banana'
+  | 'strawberry'
+  | 'lemon'
+  | 'kiwi'
+  | 'mango';
+
+export type DessertProductId =
+  | 'cookies'
+  | 'brownie'
+  | 'matilda'
+  | 'cake'
+  | 'basbousa';
+
+export type ProductId = JuiceProductId | DessertProductId;
+
+export interface MenuProduct {
+  id: ProductId;
   name: string;
-  shortName: string;
+  category: ProductCategory;
   price: number; // in IQD
-  description: string;
-  unitLabel: string;
+  unitLabel: string; // 'كأس' or 'قطعة'
+  image: string;
   accentColor: string;
-  surfaceTint: string;
-  borderTint: string;
-  buttonBg: string;
-  buttonHover: string;
-  textAccent: string;
 }
+
+export interface CartItem {
+  productId: ProductId;
+  quantity: number;
+}
+
+export interface OrderItemSnapshot {
+  productId: ProductId;
+  productName: string;
+  category: ProductCategory;
+  unitLabel: string;
+  unitPrice: number;
+  quantity: number;
+  subtotal: number;
+}
+
+export type ActivityLogType = 'order' | 'instant' | 'decrement';
 
 export interface ActivityLogEntry {
   id: string;
-  productId: JuiceId;
-  productName: string;
-  type: 'sale' | 'decrement';
-  amount: number; // positive for sale, negative for decrement
-  unitPrice: number;
-  timestamp: string; // ISO string
-  formattedTime: string; // e.g., "08:35 مساءً"
+  orderNumber?: number;
+  type: ActivityLogType;
+  items: OrderItemSnapshot[];
+  totalAmount: number; // positive for order/instant, negative for decrement
+  totalUnits: number; // positive for order/instant, negative for decrement
+  paidAmount?: number;
+  changeAmount?: number;
+  timestamp: string; // ISO
+  formattedTime: string;
 }
 
 export interface SalesState {
-  counts: Record<JuiceId, number>;
+  counts: Record<ProductId, number>;
   logs: ActivityLogEntry[];
   shiftStartedAt: string;
+  orderSequence: number;
 }
 
 export interface ProductStat {
-  product: JuiceProduct;
+  product: MenuProduct;
   count: number;
   subtotal: number;
-  revenueShare: number; // 0 to 100
-  cupsShare: number; // 0 to 100
+  revenueShare: number; // 0-100
+  unitsShare: number; // 0-100
 }
 
 export interface DailySummary {
   totalRevenue: number;
-  totalCups: number;
-  byProduct: Record<JuiceId, ProductStat>;
+  totalUnits: number;
+  juicesCount: number;
+  juicesRevenue: number;
+  juicesRevenueShare: number;
+  dessertsCount: number;
+  dessertsRevenue: number;
+  dessertsRevenueShare: number;
+  ordersCount: number;
+  topSeller: ProductStat | null;
+  byProduct: Record<ProductId, ProductStat>;
   productList: ProductStat[];
+  juicesList: ProductStat[];
+  dessertsList: ProductStat[];
 }
 
-export const JUICE_PRODUCTS: Record<JuiceId, JuiceProduct> = {
-  banana: {
-    id: 'banana',
-    name: 'عصير موز طبيعي',
-    shortName: 'عصير موز',
-    price: 2000,
-    description: 'موز طازج بالحليب الطبيعي البارد',
+export interface ShiftArchiveEntry {
+  id: string;
+  shiftStartedAt: string;
+  shiftEndedAt: string;
+  totalRevenue: number;
+  totalUnits: number;
+  juicesCount: number;
+  juicesRevenue: number;
+  dessertsCount: number;
+  dessertsRevenue: number;
+  ordersCount: number;
+  counts: Record<ProductId, number>;
+}
+
+export const MENU_PRODUCTS: Record<ProductId, MenuProduct> = {
+  pomegranate: {
+    id: 'pomegranate',
+    name: 'رمان',
+    category: 'juices',
+    price: 3000,
     unitLabel: 'كأس',
-    accentColor: '#D97706',
-    surfaceTint: 'bg-amber-50/80 dark:bg-amber-950/40',
-    borderTint: 'border-amber-200/90 dark:border-amber-800/50',
-    buttonBg: 'bg-amber-500',
-    buttonHover: 'hover:bg-amber-600 active:bg-amber-700',
-    textAccent: 'text-amber-800 dark:text-amber-400',
+    image: '/images/pomegranate.jpg',
+    accentColor: '#C8103D',
   },
   orange: {
     id: 'orange',
-    name: 'عصير برتقال طبيعي',
-    shortName: 'عصير برتقال',
-    price: 2500,
-    description: 'برتقال طازج معصور ١٠٠٪ بدون إضافات',
+    name: 'برتقال',
+    category: 'juices',
+    price: 2000,
     unitLabel: 'كأس',
+    image: '/images/orange.jpg',
     accentColor: '#EA580C',
-    surfaceTint: 'bg-orange-50/80 dark:bg-orange-950/40',
-    borderTint: 'border-orange-200/90 dark:border-orange-800/50',
-    buttonBg: 'bg-orange-600',
-    buttonHover: 'hover:bg-orange-700 active:bg-orange-800',
-    textAccent: 'text-orange-800 dark:text-orange-400',
+  },
+  banana: {
+    id: 'banana',
+    name: 'موز',
+    category: 'juices',
+    price: 2000,
+    unitLabel: 'كأس',
+    image: '/images/banana.jpg',
+    accentColor: '#D97706',
   },
   strawberry: {
     id: 'strawberry',
-    name: 'عصير فراولة طبيعي',
-    shortName: 'عصير فراولة',
+    name: 'فراولة',
+    category: 'juices',
     price: 3000,
-    description: 'فراولة طبيعية طازجة ومبردة',
     unitLabel: 'كأس',
+    image: '/images/strawberry.jpg',
     accentColor: '#E11D48',
-    surfaceTint: 'bg-rose-50/80 dark:bg-rose-950/40',
-    borderTint: 'border-rose-200/90 dark:border-rose-800/50',
-    buttonBg: 'bg-rose-600',
-    buttonHover: 'hover:bg-rose-700 active:bg-rose-800',
-    textAccent: 'text-rose-800 dark:text-rose-400',
+  },
+  lemon: {
+    id: 'lemon',
+    name: 'ليمون',
+    category: 'juices',
+    price: 2000,
+    unitLabel: 'كأس',
+    image: '/images/lemon.jpg',
+    accentColor: '#65A30D',
+  },
+  kiwi: {
+    id: 'kiwi',
+    name: 'كيوي',
+    category: 'juices',
+    price: 2000,
+    unitLabel: 'كأس',
+    image: '/images/kiwi.jpg',
+    accentColor: '#16A34A',
+  },
+  mango: {
+    id: 'mango',
+    name: 'منكا',
+    category: 'juices',
+    price: 3000,
+    unitLabel: 'كأس',
+    image: '/images/mango.jpg',
+    accentColor: '#F59E0B',
+  },
+  cookies: {
+    id: 'cookies',
+    name: 'كوكيز',
+    category: 'desserts',
+    price: 3000,
+    unitLabel: 'قطعة',
+    image: '/images/cookies.jpg',
+    accentColor: '#92400E',
+  },
+  brownie: {
+    id: 'brownie',
+    name: 'براوني',
+    category: 'desserts',
+    price: 3000,
+    unitLabel: 'قطعة',
+    image: '/images/brownie.jpg',
+    accentColor: '#573628',
+  },
+  matilda: {
+    id: 'matilda',
+    name: 'ماتيلدا',
+    category: 'desserts',
+    price: 3000,
+    unitLabel: 'قطعة',
+    image: '/images/matilda.jpg',
+    accentColor: '#451A03',
+  },
+  cake: {
+    id: 'cake',
+    name: 'كيك',
+    category: 'desserts',
+    price: 2000,
+    unitLabel: 'قطعة',
+    image: '/images/cake.jpg',
+    accentColor: '#B45309',
+  },
+  basbousa: {
+    id: 'basbousa',
+    name: 'بسبوسة',
+    category: 'desserts',
+    price: 1500,
+    unitLabel: 'قطعة',
+    image: '/images/basbousa.jpg',
+    accentColor: '#CA8A04',
   },
 };
 
-export const JUICE_ORDER: JuiceId[] = ['banana', 'orange', 'strawberry'];
+export const JUICE_IDS: JuiceProductId[] = [
+  'pomegranate',
+  'orange',
+  'banana',
+  'strawberry',
+  'lemon',
+  'kiwi',
+  'mango',
+];
 
-export const STORAGE_KEY = 'fofo_fresh_daily_sales_v1';
+export const DESSERT_IDS: DessertProductId[] = [
+  'cookies',
+  'brownie',
+  'matilda',
+  'cake',
+  'basbousa',
+];
 
-/**
- * Formats an integer amount with comma separators (e.g., "45,000").
- */
+export const ALL_PRODUCT_IDS: ProductId[] = [...JUICE_IDS, ...DESSERT_IDS];
+
+export const IRAQI_BILLS = [5000, 10000, 25000, 50000] as const;
+
+export const STORAGE_KEY = 'fofo_fresh_daily_sales_v2';
+export const ARCHIVE_STORAGE_KEY = 'fofo_fresh_shift_archive_v1';
+export const SOUND_PREF_KEY = 'fofo_fresh_sound_enabled';
+export const DARK_MODE_PREF_KEY = 'fofo_fresh_dark_mode';
+
 export function formatNumber(value: number): string {
   return new Intl.NumberFormat('en-US', {
     maximumFractionDigits: 0,
   }).format(value);
 }
 
-/**
- * Formats an integer amount in Iraqi Dinar (e.g., "45,000 د.ع").
- */
 export function formatIQD(amount: number): string {
   const prefix = amount < 0 ? '-' : '';
   return `${prefix}${formatNumber(Math.abs(amount))} د.ع`;
 }
 
-/**
- * Formats a Date or ISO timestamp into clear Arabic 12-hour time (e.g., "08:35 مساءً").
- */
 export function formatArabicTime(dateInput: Date | string): string {
   const date = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
   if (Number.isNaN(date.getTime())) {
@@ -147,41 +284,126 @@ export function formatArabicDate(dateInput: Date | string): string {
   }
 }
 
+export function createZeroCounts(): Record<ProductId, number> {
+  return {
+    pomegranate: 0,
+    orange: 0,
+    banana: 0,
+    strawberry: 0,
+    lemon: 0,
+    kiwi: 0,
+    mango: 0,
+    cookies: 0,
+    brownie: 0,
+    matilda: 0,
+    cake: 0,
+    basbousa: 0,
+  };
+}
+
 export function createInitialSalesState(now: Date = new Date()): SalesState {
   return {
-    counts: {
-      banana: 0,
-      orange: 0,
-      strawberry: 0,
-    },
+    counts: createZeroCounts(),
     logs: [],
     shiftStartedAt: now.toISOString(),
+    orderSequence: 0,
   };
 }
 
 /**
- * Adds 1 cup (or custom quantity) of a juice product to today's sales.
+ * Records a multi-item (or single-item) confirmed order from the active customer cart.
  */
-export function addSale(
+export function recordOrder(
   state: SalesState,
-  productId: JuiceId,
-  now: Date = new Date(),
-  quantity: number = 1
+  cartItems: CartItem[],
+  paidAmount?: number,
+  now: Date = new Date()
 ): SalesState {
-  const product = JUICE_PRODUCTS[productId];
-  if (!product || quantity <= 0) {
+  const validItems = cartItems.filter(
+    (entry) => entry.quantity > 0 && Boolean(MENU_PRODUCTS[entry.productId])
+  );
+  if (validItems.length === 0) {
     return state;
   }
 
-  const nextCount = (state.counts[productId] ?? 0) + quantity;
-  const amount = product.price * quantity;
+  const nextCounts = { ...state.counts };
+  const snapshots: OrderItemSnapshot[] = [];
+  let totalAmount = 0;
+  let totalUnits = 0;
+
+  for (const entry of validItems) {
+    const product = MENU_PRODUCTS[entry.productId];
+    const subtotal = product.price * entry.quantity;
+    nextCounts[entry.productId] = (nextCounts[entry.productId] ?? 0) + entry.quantity;
+    totalAmount += subtotal;
+    totalUnits += entry.quantity;
+    snapshots.push({
+      productId: product.id,
+      productName: product.name,
+      category: product.category,
+      unitLabel: product.unitLabel,
+      unitPrice: product.price,
+      quantity: entry.quantity,
+      subtotal,
+    });
+  }
+
+  const nextOrderNumber = state.orderSequence + 1;
+  const resolvedPaid =
+    typeof paidAmount === 'number' && paidAmount > 0 ? paidAmount : undefined;
+  const resolvedChange =
+    resolvedPaid !== undefined ? resolvedPaid - totalAmount : undefined;
+
   const logEntry: ActivityLogEntry = {
     id: `${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
-    productId,
-    productName: product.shortName,
-    type: 'sale',
-    amount,
+    orderNumber: nextOrderNumber,
+    type: 'order',
+    items: snapshots,
+    totalAmount,
+    totalUnits,
+    paidAmount: resolvedPaid,
+    changeAmount: resolvedChange,
+    timestamp: now.toISOString(),
+    formattedTime: formatArabicTime(now),
+  };
+
+  return {
+    ...state,
+    counts: nextCounts,
+    logs: [logEntry, ...state.logs],
+    orderSequence: nextOrderNumber,
+  };
+}
+
+/**
+ * Records a single-tap instant sale for 1 unit of a product.
+ */
+export function recordInstantSale(
+  state: SalesState,
+  productId: ProductId,
+  now: Date = new Date()
+): SalesState {
+  const product = MENU_PRODUCTS[productId];
+  if (!product) return state;
+
+  const nextOrderNumber = state.orderSequence + 1;
+  const snapshot: OrderItemSnapshot = {
+    productId: product.id,
+    productName: product.name,
+    category: product.category,
+    unitLabel: product.unitLabel,
     unitPrice: product.price,
+    quantity: 1,
+    subtotal: product.price,
+  };
+
+  const logEntry: ActivityLogEntry = {
+    id: `${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
+    orderNumber: nextOrderNumber,
+    type: 'instant',
+    items: [snapshot],
+    totalAmount: product.price,
+    totalUnits: 1,
     timestamp: now.toISOString(),
     formattedTime: formatArabicTime(now),
   };
@@ -190,35 +412,43 @@ export function addSale(
     ...state,
     counts: {
       ...state.counts,
-      [productId]: nextCount,
+      [productId]: (state.counts[productId] ?? 0) + 1,
     },
     logs: [logEntry, ...state.logs],
+    orderSequence: nextOrderNumber,
   };
 }
 
 /**
- * Decrements 1 cup of a juice product in case the cashier tapped by mistake.
- * Does nothing if the count for that product is already 0.
+ * Decrements 1 unit of a product (cashier mistake correction).
  */
-export function decrementSale(
+export function decrementProduct(
   state: SalesState,
-  productId: JuiceId,
+  productId: ProductId,
   now: Date = new Date()
 ): SalesState {
-  const product = JUICE_PRODUCTS[productId];
+  const product = MENU_PRODUCTS[productId];
   const currentCount = state.counts[productId] ?? 0;
   if (!product || currentCount <= 0) {
     return state;
   }
 
-  const nextCount = currentCount - 1;
+  const snapshot: OrderItemSnapshot = {
+    productId: product.id,
+    productName: product.name,
+    category: product.category,
+    unitLabel: product.unitLabel,
+    unitPrice: product.price,
+    quantity: 1,
+    subtotal: -product.price,
+  };
+
   const logEntry: ActivityLogEntry = {
     id: `${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
-    productId,
-    productName: product.shortName,
     type: 'decrement',
-    amount: -product.price,
-    unitPrice: product.price,
+    items: [snapshot],
+    totalAmount: -product.price,
+    totalUnits: -1,
     timestamp: now.toISOString(),
     formattedTime: formatArabicTime(now),
   };
@@ -227,14 +457,14 @@ export function decrementSale(
     ...state,
     counts: {
       ...state.counts,
-      [productId]: nextCount,
+      [productId]: currentCount - 1,
     },
     logs: [logEntry, ...state.logs],
   };
 }
 
 /**
- * Reverts the very last log entry (whether it was a sale or a decrement) if possible.
+ * Reverts the most recent log entry (order, instant sale, or decrement).
  */
 export function undoLastEntry(state: SalesState): SalesState {
   if (state.logs.length === 0) {
@@ -242,80 +472,185 @@ export function undoLastEntry(state: SalesState): SalesState {
   }
 
   const [latest, ...remainingLogs] = state.logs;
-  const currentCount = state.counts[latest.productId] ?? 0;
+  const nextCounts = { ...state.counts };
 
-  let restoredCount = currentCount;
-  if (latest.type === 'sale') {
-    const cupsInSale = Math.max(1, Math.round(latest.amount / latest.unitPrice));
-    restoredCount = Math.max(0, currentCount - cupsInSale);
-  } else if (latest.type === 'decrement') {
-    restoredCount = currentCount + 1;
+  for (const item of latest.items) {
+    const current = nextCounts[item.productId] ?? 0;
+    if (latest.type === 'decrement') {
+      nextCounts[item.productId] = current + item.quantity;
+    } else {
+      nextCounts[item.productId] = Math.max(0, current - item.quantity);
+    }
   }
 
   return {
     ...state,
-    counts: {
-      ...state.counts,
-      [latest.productId]: restoredCount,
-    },
+    counts: nextCounts,
     logs: remainingLogs,
+    orderSequence:
+      latest.type === 'decrement'
+        ? state.orderSequence
+        : Math.max(0, state.orderSequence - 1),
   };
 }
 
 /**
- * Computes the complete daily dashboard summary from the current SalesState.
+ * Computes full daily dashboard analytics from SalesState (or archived counts).
  */
-export function calculateSummary(state: SalesState): DailySummary {
+export function calculateSummaryFromCounts(
+  counts: Record<ProductId, number>,
+  ordersCount: number = 0
+): DailySummary {
   let totalRevenue = 0;
-  let totalCups = 0;
+  let totalUnits = 0;
+  let juicesCount = 0;
+  let juicesRevenue = 0;
+  let dessertsCount = 0;
+  let dessertsRevenue = 0;
 
-  for (const id of JUICE_ORDER) {
-    const count = Math.max(0, state.counts[id] ?? 0);
-    const price = JUICE_PRODUCTS[id].price;
-    totalCups += count;
-    totalRevenue += count * price;
+  for (const id of ALL_PRODUCT_IDS) {
+    const product = MENU_PRODUCTS[id];
+    const count = Math.max(0, counts[id] ?? 0);
+    const subtotal = count * product.price;
+    totalUnits += count;
+    totalRevenue += subtotal;
+    if (product.category === 'juices') {
+      juicesCount += count;
+      juicesRevenue += subtotal;
+    } else {
+      dessertsCount += count;
+      dessertsRevenue += subtotal;
+    }
   }
 
-  const byProduct = {} as Record<JuiceId, ProductStat>;
+  const byProduct = {} as Record<ProductId, ProductStat>;
   const productList: ProductStat[] = [];
+  const juicesList: ProductStat[] = [];
+  const dessertsList: ProductStat[] = [];
+  let topSeller: ProductStat | null = null;
 
-  for (const id of JUICE_ORDER) {
-    const product = JUICE_PRODUCTS[id];
-    const count = Math.max(0, state.counts[id] ?? 0);
+  for (const id of ALL_PRODUCT_IDS) {
+    const product = MENU_PRODUCTS[id];
+    const count = Math.max(0, counts[id] ?? 0);
     const subtotal = count * product.price;
-    const revenueShare = totalRevenue > 0 ? Math.round((subtotal / totalRevenue) * 100) : 0;
-    const cupsShare = totalCups > 0 ? Math.round((count / totalCups) * 100) : 0;
+    const revenueShare =
+      totalRevenue > 0 ? Math.round((subtotal / totalRevenue) * 100) : 0;
+    const unitsShare =
+      totalUnits > 0 ? Math.round((count / totalUnits) * 100) : 0;
 
     const stat: ProductStat = {
       product,
       count,
       subtotal,
       revenueShare,
-      cupsShare,
+      unitsShare,
     };
+
     byProduct[id] = stat;
     productList.push(stat);
+    if (product.category === 'juices') {
+      juicesList.push(stat);
+    } else {
+      dessertsList.push(stat);
+    }
+
+    if (
+      count > 0 &&
+      (!topSeller ||
+        count > topSeller.count ||
+        (count === topSeller.count && subtotal > topSeller.subtotal))
+    ) {
+      topSeller = stat;
+    }
   }
+
+  const juicesRevenueShare =
+    totalRevenue > 0 ? Math.round((juicesRevenue / totalRevenue) * 100) : 0;
+  const dessertsRevenueShare =
+    totalRevenue > 0 ? 100 - juicesRevenueShare : 0;
 
   return {
     totalRevenue,
-    totalCups,
+    totalUnits,
+    juicesCount,
+    juicesRevenue,
+    juicesRevenueShare,
+    dessertsCount,
+    dessertsRevenue,
+    dessertsRevenueShare,
+    ordersCount,
+    topSeller,
     byProduct,
     productList,
+    juicesList,
+    dessertsList,
   };
 }
 
+export function calculateSummary(state: SalesState): DailySummary {
+  const ordersCount = state.logs.filter((l) => l.type !== 'decrement').length;
+  return calculateSummaryFromCounts(state.counts, ordersCount);
+}
+
 /**
- * Validates and loads persisted sales state from localStorage.
+ * Generates a clean, WhatsApp/Telegram-ready Arabic text inventory report.
  */
+export function generateInventoryReportText(
+  summary: DailySummary,
+  shiftStartedAt: string,
+  shiftEndedAt?: string
+): string {
+  const lines: string[] = [
+    'تقرير جرد مبيعات فوفو فريش',
+    `التاريخ: ${formatArabicDate(shiftStartedAt)}`,
+    `بداية الوردية: ${formatArabicTime(shiftStartedAt)}`,
+  ];
+
+  if (shiftEndedAt) {
+    lines.push(`إغلاق الوردية: ${formatArabicTime(shiftEndedAt)}`);
+  }
+
+  lines.push('--------------------------------');
+  lines.push(`العصائر الطبيعية (${formatNumber(summary.juicesCount)} كأس | ${formatIQD(summary.juicesRevenue)}):`);
+
+  const soldJuices = summary.juicesList.filter((s) => s.count > 0);
+  if (soldJuices.length === 0) {
+    lines.push('- لا توجد مبيعات عصائر');
+  } else {
+    for (const stat of soldJuices) {
+      lines.push(
+        `- ${stat.product.name}: ${formatNumber(stat.count)} ${stat.product.unitLabel} (${formatIQD(stat.subtotal)})`
+      );
+    }
+  }
+
+  lines.push('--------------------------------');
+  lines.push(`الحلويات الطازجة (${formatNumber(summary.dessertsCount)} قطعة | ${formatIQD(summary.dessertsRevenue)}):`);
+
+  const soldDesserts = summary.dessertsList.filter((s) => s.count > 0);
+  if (soldDesserts.length === 0) {
+    lines.push('- لا توجد مبيعات حلويات');
+  } else {
+    for (const stat of soldDesserts) {
+      lines.push(
+        `- ${stat.product.name}: ${formatNumber(stat.count)} ${stat.product.unitLabel} (${formatIQD(stat.subtotal)})`
+      );
+    }
+  }
+
+  lines.push('--------------------------------');
+  lines.push(`إجمالي القطع والكاسات: ${formatNumber(summary.totalUnits)}`);
+  lines.push(`إجمالي الدخل اليومي: ${formatIQD(summary.totalRevenue)}`);
+
+  return lines.join('\n');
+}
+
 export function loadSalesState(): SalesState {
   if (typeof window === 'undefined' || !window.localStorage) {
     return createInitialSalesState();
   }
   try {
-    const raw =
-      window.localStorage.getItem(STORAGE_KEY) ||
-      window.localStorage.getItem('shahd_juices_daily_sales_v1');
+    const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       return createInitialSalesState();
     }
@@ -324,19 +659,27 @@ export function loadSalesState(): SalesState {
       return createInitialSalesState();
     }
 
-    const banana = Math.max(0, Number(parsed.counts.banana) || 0);
-    const orange = Math.max(0, Number(parsed.counts.orange) || 0);
-    const strawberry = Math.max(0, Number(parsed.counts.strawberry) || 0);
+    const counts = createZeroCounts();
+    for (const id of ALL_PRODUCT_IDS) {
+      const value = Number((parsed.counts as Record<string, unknown>)[id]);
+      counts[id] = Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+    }
+
     const logs = Array.isArray(parsed.logs) ? parsed.logs : [];
     const shiftStartedAt =
       typeof parsed.shiftStartedAt === 'string'
         ? parsed.shiftStartedAt
         : new Date().toISOString();
+    const orderSequence =
+      typeof parsed.orderSequence === 'number' && parsed.orderSequence >= 0
+        ? Math.floor(parsed.orderSequence)
+        : logs.filter((l) => l.type !== 'decrement').length;
 
     return {
-      counts: { banana, orange, strawberry },
+      counts,
       logs,
       shiftStartedAt,
+      orderSequence,
     };
   } catch {
     return createInitialSalesState();
@@ -352,4 +695,49 @@ export function saveSalesState(state: SalesState): void {
   } catch {
     // Ignore storage quota errors in restricted environments
   }
+}
+
+export function loadShiftArchive(): ShiftArchiveEntry[] {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return [];
+  }
+  try {
+    const raw = window.localStorage.getItem(ARCHIVE_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as ShiftArchiveEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveShiftArchive(entries: ShiftArchiveEntry[]): void {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return;
+  }
+  try {
+    window.localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(entries.slice(0, 30)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function createShiftArchiveEntry(
+  state: SalesState,
+  endedAt: Date = new Date()
+): ShiftArchiveEntry {
+  const summary = calculateSummary(state);
+  return {
+    id: `shift-${endedAt.getTime()}`,
+    shiftStartedAt: state.shiftStartedAt,
+    shiftEndedAt: endedAt.toISOString(),
+    totalRevenue: summary.totalRevenue,
+    totalUnits: summary.totalUnits,
+    juicesCount: summary.juicesCount,
+    juicesRevenue: summary.juicesRevenue,
+    dessertsCount: summary.dessertsCount,
+    dessertsRevenue: summary.dessertsRevenue,
+    ordersCount: summary.ordersCount,
+    counts: { ...state.counts },
+  };
 }

@@ -1,12 +1,11 @@
-import React, { useState } from 'react';
-import { CloseIcon, CopyIcon, CheckIcon, FileTextIcon } from './Icons';
+import React, { useEffect, useState } from 'react';
 import {
   DailySummary,
-  JUICE_ORDER,
-  formatIQD,
-  formatNumber,
   formatArabicDate,
   formatArabicTime,
+  formatIQD,
+  formatNumber,
+  generateInventoryReportText,
 } from '../utils/salesLogic';
 
 interface DailySummaryModalProps {
@@ -24,29 +23,23 @@ export const DailySummaryModal: React.FC<DailySummaryModalProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
-  const generateReportText = () => {
-    const lines = [
-      '📊 تقرير مبيعات محل فوفو للعصائر الطبيعية',
-      `التاريخ: ${formatArabicDate(shiftStartedAt)}`,
-      `بداية الوردية: ${formatArabicTime(shiftStartedAt)}`,
-      '----------------------------------------',
-      `🍌 عصير موز: ${summary.byProduct.banana.count} كأس (${formatIQD(summary.byProduct.banana.subtotal)})`,
-      `🍊 عصير برتقال: ${summary.byProduct.orange.count} كأس (${formatIQD(summary.byProduct.orange.subtotal)})`,
-      `🍓 عصير فراولة: ${summary.byProduct.strawberry.count} كأس (${formatIQD(summary.byProduct.strawberry.subtotal)})`,
-      '----------------------------------------',
-      `إجمالي الكاسات المباعة: ${summary.totalCups} كأس`,
-      `إجمالي الدخل اليومي الكلي: ${formatIQD(summary.totalRevenue)}`,
-    ];
-    return lines.join('\n');
-  };
+  if (!isOpen) return null;
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(generateReportText());
+      const text = generateInventoryReportText(summary, shiftStartedAt);
+      await navigator.clipboard.writeText(text);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      window.setTimeout(() => setCopied(false), 2200);
     } catch {
       setCopied(false);
     }
@@ -57,23 +50,30 @@ export const DailySummaryModal: React.FC<DailySummaryModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="summary-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 dark:bg-black/75 backdrop-blur-xs"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-cocoa-espresso/65 dark:bg-black/75 backdrop-blur-xs"
     >
-      <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#1E1916] border border-stone-200 dark:border-stone-800 p-6 shadow-xl">
-        <div className="flex items-start justify-between gap-4 pb-4 border-b border-stone-100 dark:border-stone-800">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant shadow-xl overflow-hidden"
+      >
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-light-outline-variant dark:border-dark-outline-variant flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 flex items-center justify-center text-amber-700 dark:text-amber-400 shrink-0">
-              <FileTextIcon className="w-5 h-5" />
+            <div className="w-11 h-11 rounded-xl bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-2xl icon-filled" aria-hidden="true">
+                receipt_long
+              </span>
             </div>
             <div>
               <h3
                 id="summary-modal-title"
-                className="text-lg font-extrabold text-stone-900 dark:text-white"
+                className="text-lg font-extrabold text-light-on-surface dark:text-dark-on-surface"
               >
-                ملخص جرد المبيعات اليومية
+                ملخص جرد فوفو فريش اليومي
               </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                جاهز للنسخ والإرسال للمالك عبر واتساب أو تيليجرام قبل تصفير اليوم
+              <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                جاهز للنسخ والإرسال عبر واتساب أو تيليجرام قبل إغلاق اليوم
               </p>
             </div>
           </div>
@@ -82,69 +82,111 @@ export const DailySummaryModal: React.FC<DailySummaryModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="إغلاق نافذة التقرير"
-            className="min-h-[40px] min-w-[40px] rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] rounded-xl text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center justify-center transition-colors cursor-pointer"
           >
-            <CloseIcon className="w-5 h-5" />
+            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+              close
+            </span>
           </button>
         </div>
 
-        <div className="my-5 rounded-xl bg-stone-50 dark:bg-stone-900/80 border border-stone-200 dark:border-stone-700 p-4 space-y-3">
-          <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 pb-2 border-b border-stone-200 dark:border-stone-700">
+        {/* Scrollable Report Body */}
+        <div className="p-5 overflow-y-auto cart-scroll space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant pb-2 border-b border-light-outline-variant dark:border-dark-outline-variant">
             <span>{formatArabicDate(shiftStartedAt)}</span>
-            <span>وقت البدء: {formatArabicTime(shiftStartedAt)}</span>
+            <span className="tabular-nums">بدء الوردية: {formatArabicTime(shiftStartedAt)}</span>
           </div>
 
-          {JUICE_ORDER.map((id) => {
-            const stat = summary.byProduct[id];
-            return (
+          {/* Juices Group */}
+          <div className="rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-3.5 space-y-2">
+            <div className="flex items-center justify-between text-xs font-extrabold pb-1.5 border-b border-light-outline-variant/70 dark:border-dark-outline-variant">
+              <span className="text-light-secondary dark:text-dark-secondary">
+                العصائر الطبيعية ({formatNumber(summary.juicesCount)} كأس)
+              </span>
+              <span className="tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                {formatIQD(summary.juicesRevenue)}
+              </span>
+            </div>
+            {summary.juicesList.map((stat) => (
               <div
-                key={id}
-                className="flex items-center justify-between text-sm py-1"
+                key={stat.product.id}
+                className={`flex items-center justify-between text-sm ${
+                  stat.count === 0
+                    ? 'text-light-on-surface-variant/60 dark:text-dark-on-surface-variant/50'
+                    : 'text-light-on-surface dark:text-dark-on-surface font-bold'
+                }`}
               >
-                <span className="font-bold text-stone-800 dark:text-stone-200">
-                  {stat.product.shortName} ({formatNumber(stat.count)} كأس)
+                <span>
+                  {stat.product.name} ({formatNumber(stat.count)} {stat.product.unitLabel})
                 </span>
-                <span className="font-bold font-num tabular-nums text-stone-900 dark:text-white">
-                  {formatIQD(stat.subtotal)}
-                </span>
+                <span className="tabular-nums">{formatIQD(stat.subtotal)}</span>
               </div>
-            );
-          })}
+            ))}
+          </div>
 
-          <div className="pt-3 border-t border-stone-200 dark:border-stone-700 flex items-baseline justify-between">
-            <span className="text-sm font-bold text-stone-700 dark:text-stone-200">
-              إجمالي الكاسات ({formatNumber(summary.totalCups)} كأس)
-            </span>
-            <span className="text-xl font-extrabold font-num tabular-nums text-emerald-700 dark:text-emerald-400">
+          {/* Desserts Group */}
+          <div className="rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-3.5 space-y-2">
+            <div className="flex items-center justify-between text-xs font-extrabold pb-1.5 border-b border-light-outline-variant/70 dark:border-dark-outline-variant">
+              <span className="text-light-primary dark:text-dark-primary">
+                الحلويات الطازجة ({formatNumber(summary.dessertsCount)} قطعة)
+              </span>
+              <span className="tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                {formatIQD(summary.dessertsRevenue)}
+              </span>
+            </div>
+            {summary.dessertsList.map((stat) => (
+              <div
+                key={stat.product.id}
+                className={`flex items-center justify-between text-sm ${
+                  stat.count === 0
+                    ? 'text-light-on-surface-variant/60 dark:text-dark-on-surface-variant/50'
+                    : 'text-light-on-surface dark:text-dark-on-surface font-bold'
+                }`}
+              >
+                <span>
+                  {stat.product.name} ({formatNumber(stat.count)} {stat.product.unitLabel})
+                </span>
+                <span className="tabular-nums">{formatIQD(stat.subtotal)}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Grand Total */}
+          <div className="rounded-xl bg-light-tertiary-container dark:bg-dark-tertiary-container p-4 flex items-baseline justify-between gap-2">
+            <div>
+              <span className="block text-xs font-bold text-light-on-tertiary-container dark:text-dark-on-tertiary-container">
+                إجمالي الدخل اليومي الكلي
+              </span>
+              <span className="text-xs text-light-on-tertiary-container/80 dark:text-dark-on-tertiary-container/80 tabular-nums">
+                {formatNumber(summary.totalUnits)} صنف ({formatNumber(summary.ordersCount)} عملية بيع)
+              </span>
+            </div>
+            <span className="text-2xl font-black tabular-nums text-light-on-tertiary-container dark:text-dark-on-tertiary-container">
               {formatIQD(summary.totalRevenue)}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-3">
+        {/* Footer Actions */}
+        <div className="px-5 py-4 border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[46px] px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 font-bold text-sm hover:bg-stone-50 dark:hover:bg-stone-700 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="min-h-[48px] px-4 py-2 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-bold text-sm hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors cursor-pointer whitespace-nowrap"
           >
             إغلاق
           </button>
+
           <button
             type="button"
             onClick={handleCopy}
-            className="flex-1 min-h-[46px] px-4 py-2 rounded-xl bg-stone-900 dark:bg-amber-500 text-white dark:text-stone-950 font-bold text-sm hover:bg-stone-800 dark:hover:bg-amber-400 flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            data-testid="copy-report-btn"
+            className="flex-1 min-h-[48px] px-4 py-2 rounded-xl bg-gradient-to-l from-tangerine-start to-pomegranate-crimson dark:from-dark-primary dark:to-dark-primary text-white dark:text-dark-on-primary font-extrabold text-sm flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
           >
-            {copied ? (
-              <>
-                <CheckIcon className="w-4 h-4 text-emerald-400 dark:text-stone-950" />
-                <span>تم نسخ التقرير بنجاح</span>
-              </>
-            ) : (
-              <>
-                <CopyIcon className="w-4 h-4" />
-                <span>نسخ التقرير النصي</span>
-              </>
-            )}
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              {copied ? 'check_circle' : 'content_copy'}
+            </span>
+            <span>{copied ? 'تم نسخ التقرير بنجاح' : 'نسخ التقرير النصي للواتساب'}</span>
           </button>
         </div>
       </div>

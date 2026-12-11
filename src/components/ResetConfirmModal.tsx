@@ -1,5 +1,4 @@
-import React from 'react';
-import { AlertTriangleIcon, CloseIcon, TrashIcon } from './Icons';
+import React, { useEffect } from 'react';
 import { DailySummary, formatIQD, formatNumber } from '../utils/salesLogic';
 
 interface ResetConfirmModalProps {
@@ -15,7 +14,18 @@ export const ResetConfirmModal: React.FC<ResetConfirmModalProps> = ({
   onCancel,
   onConfirmReset,
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onCancel]);
+
   if (!isOpen) return null;
+
+  const hasSales = summary.totalUnits > 0 || summary.totalRevenue > 0;
 
   return (
     <div
@@ -23,23 +33,29 @@ export const ResetConfirmModal: React.FC<ResetConfirmModalProps> = ({
       aria-modal="true"
       aria-labelledby="reset-modal-title"
       aria-describedby="reset-modal-description"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 dark:bg-black/75 backdrop-blur-xs"
+      onClick={onCancel}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-cocoa-espresso/65 dark:bg-black/75 backdrop-blur-xs"
     >
-      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#1E1916] border border-stone-200 dark:border-stone-800 p-6 shadow-xl">
-        <div className="flex items-start justify-between gap-4 mb-4">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-2xl bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-5 sm:p-6 shadow-xl"
+      >
+        <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 flex items-center justify-center text-rose-600 dark:text-rose-400 shrink-0">
-              <AlertTriangleIcon className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-2xl icon-filled" aria-hidden="true">
+                restart_alt
+              </span>
             </div>
             <div>
               <h3
                 id="reset-modal-title"
-                className="text-lg font-extrabold text-stone-900 dark:text-white"
+                className="text-lg font-extrabold text-light-on-surface dark:text-dark-on-surface"
               >
-                هل أنت متأكد من تصفير مبيعات اليوم؟
+                بدء يوم عمل جديد وتصفير العدادات
               </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                إجراء بدء يوم جديد وتصفير العدادات الحالية
+              <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
+                إغلاق الوردية الحالية لمتجر فوفو فريش
               </p>
             </div>
           </div>
@@ -48,57 +64,56 @@ export const ResetConfirmModal: React.FC<ResetConfirmModalProps> = ({
             type="button"
             onClick={onCancel}
             aria-label="إغلاق نافذة التأكيد"
-            className="min-h-[40px] min-w-[40px] rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] rounded-xl text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center justify-center transition-colors cursor-pointer"
           >
-            <CloseIcon className="w-5 h-5" />
+            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+              close
+            </span>
           </button>
         </div>
 
         <p
           id="reset-modal-description"
-          className="text-sm text-stone-600 dark:text-stone-300 leading-relaxed mb-4"
+          className="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed mb-4"
         >
-          سيؤدي هذا الإجراء إلى مسح جميع المبيعات المسجلة لليوم الحالي وتصفير
-          العدادات وسجل الحركات للبدء بيوم عمل جديد. لا يمكن التراجع بعد التأكيد.
+          {hasSales
+            ? 'سيتم حفظ ملخص مبيعات اليوم تلقائياً في «أرشيف الأيام» قبل تصفير العدادات وسجل الحركات لبدء وردية جديدة من الصفر.'
+            : 'سيتم إعادة ضبط وقت بداية الوردية وتفريغ السلة لبدء يوم جديد.'}
         </p>
 
-        {/* Summary of what is about to be cleared */}
-        <div className="rounded-xl bg-stone-50 dark:bg-stone-900/80 border border-stone-200 dark:border-stone-700 p-4 mb-6">
-          <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 mb-2">
-            <span>ملخص الحساب الحالي الذي سيتم تصفيره:</span>
+        <div className="rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 mb-5 space-y-2">
+          <div className="flex items-baseline justify-between">
+            <span className="text-xs font-bold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              إجمالي الدخل الحالي:
+            </span>
+            <span className="text-lg font-black tabular-nums text-light-tertiary dark:text-dark-tertiary">
+              {formatIQD(summary.totalRevenue)}
+            </span>
           </div>
-          <div className="flex items-baseline justify-between gap-3">
-            <div>
-              <span className="text-xs text-stone-500 dark:text-stone-400">إجمالي الدخل: </span>
-              <span className="text-base font-extrabold font-num tabular-nums text-stone-900 dark:text-white">
-                {formatIQD(summary.totalRevenue)}
-              </span>
-            </div>
-            <div>
-              <span className="text-xs text-stone-500 dark:text-stone-400">إجمالي الكاسات: </span>
-              <span className="text-base font-extrabold font-num tabular-nums text-stone-900 dark:text-white">
-                {formatNumber(summary.totalCups)} كأس
-              </span>
-            </div>
+          <div className="flex items-center justify-between text-xs font-semibold text-light-on-surface dark:text-dark-on-surface tabular-nums pt-1 border-t border-light-outline-variant/60 dark:border-dark-outline-variant">
+            <span>العصائر: {formatNumber(summary.juicesCount)} كأس</span>
+            <span>الحلويات: {formatNumber(summary.dessertsCount)} قطعة</span>
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-3">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 min-h-[48px] px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-bold text-sm hover:bg-stone-50 dark:hover:bg-stone-700 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="flex-1 min-h-[48px] px-4 py-2.5 rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-bold text-sm hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors cursor-pointer"
           >
-            إلغاء الأمر
+            إلغاء
           </button>
           <button
             type="button"
             onClick={onConfirmReset}
             data-testid="confirm-reset-btn"
-            className="flex-1 min-h-[48px] px-4 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm hover:bg-rose-700 active:bg-rose-800 flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="flex-1 min-h-[48px] px-4 py-2.5 rounded-xl bg-light-error text-white font-extrabold text-sm hover:brightness-110 active:scale-[0.98] flex items-center justify-center gap-1.5 transition-all cursor-pointer"
           >
-            <TrashIcon className="w-4 h-4" />
-            <span>نعم، تصفير الحساب</span>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              restart_alt
+            </span>
+            <span>نعم، بدء يوم جديد</span>
           </button>
         </div>
       </div>
