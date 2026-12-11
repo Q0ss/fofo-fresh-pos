@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-light-background: #FFFBF5;
+  --color-dark-background: #14100E;
+  --color-light-on-background: #1C1917;
+  --color-dark-on-background: #F5F5F4;
+  --color-tangerine-start: #EA580C;
+  --font-body: 'Cairo', system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+  }
+
+  .font-num {
+    font-family: 'IBM Plex Mono', 'Cairo', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
